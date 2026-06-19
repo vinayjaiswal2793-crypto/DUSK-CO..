@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dusk & Co. | Premium Indian Apparel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/lucide-static@0.379.0/font/lucide.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 text-gray-900 antialiased">
+
+    <nav class="sticky top-0 z-40 bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center shadow-sm">
+        <span class="text-xl font-black tracking-wider uppercase">DUSK & CO.</span>
+        <button onclick="toggleCart()" class="relative p-2 text-gray-700 hover:text-black transition">
+            <i class="lucide lucide-shopping-bag text-2xl"></i>
+            <span id="cart-count" class="hidden absolute -top-1 -right-1 bg-black text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold">0</span>
+        </button>
+    </nav>
+
+    <main class="max-w-6xl mx-auto px-6 py-12">
+        <section class="text-center py-16 bg-zinc-900 text-white rounded-2xl mb-16 px-4">
+            <h1 class="text-4xl md:text-6xl font-black tracking-tight mb-4">MINIMALIST APPAREL.</h1>
+            <p class="text-zinc-400 max-w-md mx-auto text-sm md:text-base mb-6">Premium heavyweight cotton essentials. Proudly made in India.</p>
+            <a href="#collection" class="bg-white text-black px-6 py-3 rounded-md font-bold text-sm hover:bg-zinc-200 transition">Browse Collection</a>
+        </section>
+
+        <section id="collection">
+            <h2 class="text-2xl font-black uppercase mb-8 tracking-wider">Drop 01 // Core Pieces</h2>
+            <div id="product-grid" class="grid grid-cols-1 md:grid-cols-2 gap-10">
+                </div>
+        </section>
+    </main>
+
+    <div id="cart-drawer" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex justify-end hidden">
+        <div class="w-full max-w-md bg-white h-full p-6 flex flex-col shadow-2xl">
+            <div class="flex justify-between items-center border-b pb-4">
+                <h2 class="text-lg font-bold flex items-center gap-2"><i class="lucide lucide-shopping-bag"></i> Your Cart</h2>
+                <button onclick="toggleCart()" class="p-1 hover:bg-gray-100 rounded"><i class="lucide lucide-x"></i></button>
+            </div>
+            <div id="cart-items" class="flex-1 overflow-y-auto py-4 space-y-4">
+                </div>
+            <div id="cart-footer" class="border-t pt-4 space-y-4 hidden">
+                <div class="flex justify-between text-base font-bold">
+                    <span>Subtotal</span>
+                    <span id="cart-total">₹0</span>
+                </div>
+                <button onclick="redirectToCheckout()" class="w-full bg-black text-white py-3 rounded-lg font-semibold hover:bg-gray-800 transition">
+                    Proceed to Payment (UPI / Cards / COD)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Indian T-Shirt Products with standard pricing in INR (₹)
+        const PRODUCTS = [
+            { id: "prod_heavy_tee", name: "Classic Heavyweight Boxy Tee (Oversized)", price: 999, image: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=500&q=80", sizes: ["S", "M", "L", "XL"] },
+            { id: "prod_vintage_tee", name: "Vintage Washed Graphic Tee", price: 1299, image: "https://images.unsplash.com/photo-1562157873-818bc0726f68?w=500&q=80", sizes: ["M", "L", "XL"] }
+        ];
+
+        let cart = [];
+        let selectedSizes = {};
+
+        function initStore() {
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = PRODUCTS.map(p => `
+                <div class="group border border-gray-100 rounded-xl p-4 bg-white shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="overflow-hidden rounded-lg bg-gray-100 aspect-[3/4] mb-4">
+                            <img src="${p.image}" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                        </div>
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="font-bold text-lg max-w-[70%]">${p.name}</h3>
+                            <p class="font-black text-lg text-emerald-700">₹${p.price}</p>
+                        </div>
+                        <div class="my-4">
+                            <p class="text-xs font-bold text-gray-400 uppercase mb-2">Select Size</p>
+                            <div class="flex gap-2">
+                                ${p.sizes.map(size => `
+                                    <button id="btn-${p.id}-${size}" onclick="selectSize('${p.id}', '${size}')" class="w-10 h-10 text-xs font-bold border rounded flex items-center justify-center bg-white text-gray-800 border-gray-200 hover:border-black transition">
+                                        ${size}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    <button id="add-btn-${p.id}" onclick="addToCart('${p.id}')" disabled class="w-full py-3 rounded-lg font-bold tracking-wide text-sm transition mt-4 bg-gray-100 text-gray-400 cursor-not-allowed">
+                        Choose a Size
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function selectSize(prodId, size) {
+            const product = PRODUCTS.find(p => p.id === prodId);
+            product.sizes.forEach(s => {
+                document.getElementById(`btn-${prodId}-${s}`).className = "w-10 h-10 text-xs font-bold border rounded flex items-center justify-center bg-white text-gray-800 border-gray-200 hover:border-black transition";
+            });
+            document.getElementById(`btn-${prodId}-${size}`).className = "w-10 h-10 text-xs font-bold border rounded flex items-center justify-center bg-black text-white border-black transition";
+            
+            selectedSizes[prodId] = size;
+            const addBtn = document.getElementById(`add-btn-${prodId}`);
+            addBtn.disabled = false;
+            addBtn.innerText = `Add Size ${size} to Bag`;
+            addBtn.className = "w-full py-3 rounded-lg font-bold tracking-wide text-sm transition mt-4 bg-zinc-900 text-white hover:bg-black";
+        }
+
+        function addToCart(prodId) {
+            const product = PRODUCTS.find(p => p.id === prodId);
+            const size = selectedSizes[prodId];
+            const cartId = `${prodId}-${size}`;
+
+            const existing = cart.find(item => item.cartId === cartId);
+            if (existing) {
+                existing.quantity += 1;
+            } else {
+                cart.push({ ...product, size, quantity: 1, cartId });
+            }
+            updateCartUI();
+            toggleCart(true);
+        }
+
+        function removeFromCart(cartId) {
+            cart = cart.filter(item => item.cartId !== cartId);
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const count = cart.reduce((a, c) => a + c.quantity, 0);
+            const counter = document.getElementById('cart-count');
+            counter.innerText = count;
+            counter.classList.toggle('hidden', count === 0);
+
+            const itemsContainer = document.getElementById('cart-items');
+            if (cart.length === 0) {
+                itemsContainer.innerHTML = '<p class="text-gray-500 text-center py-12">Your cart is completely empty.</p>';
+                document.getElementById('cart-footer').classList.add('hidden');
+                return;
+            }
+
+            itemsContainer.innerHTML = cart.map(item => `
+                <div class="flex gap-4 items-center border-b pb-4">
+                    <img src="${item.image}" alt="${item.name}" class="w-16 h-20 bg-gray-100 object-cover rounded" />
+                    <div class="flex-1">
+                        <h4 class="font-semibold text-sm">${item.name}</h4>
+                        <p class="text-xs text-gray-500">Size: ${item.size} | Qty: ${item.quantity}</p>
+                        <p class="text-sm font-bold mt-1">₹${item.price * item.quantity}</p>
+                    </div>
+                    <button onclick="removeFromCart('${item.cartId}')" class="text-gray-400 hover:text-red-500 p-1"><i class="lucide lucide-trash-2"></i></button>
+                </div>
+            `).join('');
+
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            document.getElementById('cart-total').innerText = `₹${total}`;
+            document.getElementById('cart-footer').classList.remove('hidden');
+        }
+
+        function toggleCart(forceOpen = false) {
+            const drawer = document.getElementById('cart-drawer');
+            if (forceOpen) drawer.classList.remove('hidden');
+            else drawer.classList.toggle('hidden');
+        }
+
+        function redirectToCheckout() {
+            // Placeholder for Indian Payment Gateways
+            alert("Connecting securely to Indian Payment Gateway (Razorpay/PayU) for UPI & Card options...");
+        }
+
+        initStore();
+    </script>
+</body>
+</html>
